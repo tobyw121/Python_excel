@@ -1,0 +1,50 @@
+name: Build Python GUI to EXE
+
+on:
+  # Der Workflow startet automatisch, wenn Code in den 'main'-Branch gepusht wird
+  push:
+    branches: [ "main" ]
+  # Ermöglicht es dir, den Workflow in GitHub auch manuell per Klick zu starten
+  workflow_dispatch: 
+
+jobs:
+  build-windows:
+    # Wichtig: Wir müssen einen Windows-Server nutzen, um eine Windows-.exe zu bauen!
+    runs-on: windows-latest
+
+    steps:
+    - name: 1. Code aus dem Repository herunterladen
+      uses: actions/checkout@v4
+
+    - name: 2. Python Umgebung einrichten
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11' # Hier kannst du deine gewünschte Version eintragen
+
+    - name: 3. PyInstaller und Abhängigkeiten installieren
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyinstaller
+        # Falls du später externe Pakete nutzt, entferne das '#' in der nächsten Zeile:
+        # pip install -r requirements.txt
+
+    - name: 4. EXE-Datei mit PyInstaller erstellen
+      # --onefile: Packt alles in eine einzige .exe-Datei
+      # --windowed: Versteckt das schwarze CMD-Konsolenfenster (Wichtig für GUIs)
+      # --noconfirm: Überschreibt alte Builds ohne Nachfrage
+      # Passe 'excel_retter.py' an deinen tatsächlichen Dateinamen im Repo an!
+      run: >
+        pyinstaller 
+        --noconfirm 
+        --onefile 
+        --windowed 
+        --name "Excel_Retter" 
+        excel_retter.py
+
+    - name: 5. EXE-Datei als Artifact hochladen
+      uses: actions/upload-artifact@v4
+      with:
+        name: Excel_Retter_Windows_EXE
+        # PyInstaller legt fertige Dateien standardmäßig im 'dist'-Ordner ab
+        path: dist/Excel_Retter.exe
+        retention-days: 7
